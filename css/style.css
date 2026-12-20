@@ -169,6 +169,59 @@ canvas {
 
 /* -------------- end of propagation window -------------- */
 
+
+.timelineMarker {
+	transition: scale .2s ease;
+	position: absolute;
+	top: 0px;
+	pointer-events: auto;
+	clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 100%, 0 50%);
+	width: 0.5em;
+	transform-origin: 0 0;
+	transform: translateX(-50%);
+
+}
+.timelineMarker:hover{
+	scale: 1.5;
+}
+
+.timelineMarkerTooltip {
+
+	padding: 0.5em;
+	margin: 0px;
+	
+	position: absolute;
+	width: fit-content;
+	height: fit-content;
+
+	/* bottom: calc(100% + 12px);
+	left: 50%; */
+	transform: translateX(-50%) translateY(calc(-100% - 0.3em));
+  
+    background: var(--foreground);
+    color: var(--background);
+	border-radius: 7px;
+  
+	font: 12px Arial, sans-serif;
+	white-space: nowrap;
+  
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		transform .2s ease,
+		opacity .2s ease,
+		visibility .2s ease;
+
+
+	pointer-events: none;
+}
+
+.timelineMarkerTooltipVisible {
+	opacity: 1;
+	visibility: visible;
+}
+
+
 /* -------------- Loading popups and animations -------------- */
 #loading {
 	background-color: #111;

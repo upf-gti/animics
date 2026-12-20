@@ -7,6 +7,7 @@ import 'lexgui/extensions/AssetView.js';
 import { Gizmo } from "./Gizmo.js";
 import { KeyframeEditor } from "./Editor.js";
 import { findIndexOfBoneByName } from "./retargeting.js";
+import { MarkerManager } from "./Markers.js";
 
 // import {Performs, PERFORMS, THREE as THREE_MODULE } from './libs/performs.nogui.module.js';
 // console.log("THREE main:", THREE);
@@ -2105,6 +2106,8 @@ class KeyframesGui extends Gui {
 
     /** Create timelines */
     createTimelines( ) {
+        const that = this;
+
         /* Global Timeline */
         this.globalTimeline = new LX.ClipsTimeline( "globalTimeline", {
             title: "Animation",
@@ -2238,6 +2241,11 @@ class KeyframesGui extends Gui {
         }
         this.globalTimeline.onAddNewTrack = (track, initData) =>{ track.id = "Track " + (this.globalTimeline.animationClip.tracks.length-1);}
 
+        this.globalTimeline.onMouse = (e) => {
+            if ((this.globalTimeline.grabbing && e.movementX != 0) || (e.shiftKey && e.type == "wheel")){
+                this.markers.updateMarkers();
+            }
+        }
         this.globalTimeline.onSetTime = (t) => {
             this.editor.setTime(t, true);
         }
@@ -2360,6 +2368,22 @@ class KeyframesGui extends Gui {
                 )
             }
             
+            actions.push(
+                {
+                    title: "Add Marker/On current time",
+                    callback: () => {
+                        that.markers.addMarker( this.globalTimeline.currentTime + that.editor.startTimeOffset );
+                    }
+                },
+                {
+                    title: "Add Marker/Here",
+                    callback: () => {
+                        let time = this.globalTimeline.xToTime(e.localX);
+                        that.markers.addMarker( time + that.editor.startTimeOffset );
+                    }
+                }
+            );
+
             LX.addContextMenu("Options", e, (m) => {
                 for(let i = 0; i < actions.length; i++) {
                     m.add(actions[i].title,  actions[i].callback )
@@ -2441,8 +2465,6 @@ class KeyframesGui extends Gui {
             this.editor.updateTrajectories();
         }
 
-        const that = this;
-
         this.skeletonTimeline.setTrackTreeEventListener( "contextMenu", (treeEvent) =>{ 
             // REUSED IN BSTimeline
             this.skeletonTimeline.trackTreesComponent.innerTree.options.useDefaultContextMenuItems = false;
@@ -2518,7 +2540,13 @@ class KeyframesGui extends Gui {
         this.skeletonTimeline.setKeyframeSize( this.skeletonTimeline.trackHeight * 0.33, this.skeletonTimeline.trackHeight * 0.33 + 5 );
 
         this.skeletonTimeline.leftPanel.parent.root.style.zIndex = 1;
-        this.skeletonTimeline.onMouse = this.propagationWindow.onMouse.bind(this.propagationWindow);
+        this.skeletonTimeline.onMouse = (e) =>{
+            this.propagationWindow.onMouse(e);
+
+            if ((this.skeletonTimeline.grabbing && e.movementX != 0) || (e.shiftKey && e.type == "wheel")){
+                this.markers.updateMarkers();
+            }
+        }
         this.skeletonTimeline.onDblClick = this.propagationWindow.onDblClick.bind(this.propagationWindow);
         this.skeletonTimeline.onBeforeDrawContent = this.propagationWindow.draw.bind(this.propagationWindow);
         
@@ -2589,6 +2617,21 @@ class KeyframesGui extends Gui {
             this.editor.gizmo.disableTransform();
         }
 
+
+        this.markers = new MarkerManager(this.skeletonTimeline);
+        this.markers.onMarkerClick = (e, marker, localTime) =>{
+            e.preventDefault();
+            e.stopPropagation();
+            if ( e.type != "mouseup"){ return; }
+            if ( e.button == 2 ){
+                setTimeout(()=>{ // hack to prevent the event from propagating to the canvas immediately after removing the marker. 
+                    this.markers.removeMarker(marker);
+                }, 1);
+
+            }else{
+                this.markers.timeline.setTime(localTime);
+            }
+        }
         
         // which tracks are affected, are determined by the selectedTracks of the timeline's leftpanel tree. Used by both timelines
         this.bulkKeyframeAddition = {
@@ -3022,6 +3065,22 @@ class KeyframesGui extends Gui {
                     
                 );
             }
+
+            actions.push(
+                {
+                    title: "Add Marker/On current time",
+                    callback: () => {
+                        that.markers.addMarker( this.currentTime + that.editor.startTimeOffset );
+                    }
+                },
+                {
+                    title: "Add Marker/Here",
+                    callback: () => {
+                        let time = this.xToTime(e.localX);
+                        that.markers.addMarker( time + that.editor.startTimeOffset );
+                    }
+                }
+            );
             
             LX.addContextMenu("Options", e, (m) => {
                 for(let i = 0; i < actions.length; i++) {
@@ -3133,7 +3192,12 @@ class KeyframesGui extends Gui {
         this.bsTimeline.setTrackHeight( 32 );
         this.bsTimeline.setKeyframeSize( this.bsTimeline.trackHeight * 0.33, this.bsTimeline.trackHeight * 0.33 + 5 );
         this.bsTimeline.leftPanel.parent.root.style.zIndex = 1;
-        this.bsTimeline.onMouse = this.propagationWindow.onMouse.bind(this.propagationWindow);
+        this.bsTimeline.onMouse = (e)=>{
+            this.propagationWindow.onMouse.bind(this.propagationWindow);
+            if ((this.bsTimeline.grabbing && e.movementX != 0) || (e.shiftKey && e.type == "wheel")){
+                this.markers.updateMarkers();
+            }
+        }
         this.bsTimeline.onDblClick = this.propagationWindow.onDblClick.bind(this.propagationWindow);
         this.bsTimeline.onBeforeDrawContent = this.propagationWindow.draw.bind(this.propagationWindow);
         this.bsTimeline.onChangeLoopMode = (loop) => this.updateLoopModeGui( loop );
@@ -3319,6 +3383,22 @@ class KeyframesGui extends Gui {
                     
                 );
             }
+
+            actions.push(
+                {
+                    title: "Add Marker/On current time",
+                    callback: () => {
+                        that.markers.addMarker( this.currentTime + that.editor.startTimeOffset );
+                    }
+                },
+                {
+                    title: "Add Marker/Here",
+                    callback: () => {
+                        let time = this.xToTime(e.localX);
+                        that.markers.addMarker( time + that.editor.startTimeOffset );
+                    }
+                }
+            );
 
             LX.addContextMenu("Options", e, (m) => {
                 for(let i = 0; i < actions.length; i++) {

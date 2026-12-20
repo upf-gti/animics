@@ -3275,6 +3275,7 @@ class KeyframeEditor extends Editor {
         this.activeTimeline.setState(this.state, true); // skipcallback
         this.activeTimeline.setTime(this.currentTime - this.startTimeOffset, true);
         this.activeTimeline.show();
+        this.gui.markers.setTimeline(this.activeTimeline, -this.startTimeOffset);
     }
 
     globalAnimMixerManagement(mixer, animation, useCurrentKeyframeClipRules = true){

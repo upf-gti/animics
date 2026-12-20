@@ -581,8 +581,8 @@ class Timeline {
         const scrollableHeight = this.trackTreesComponent.root.scrollHeight;
         // hack: get 'ul' start pos to know when tracks start
         // tree has gaps of 0.25rem (4px ) inbetween entries but not in the beginning nor ending. Move half gap upwards.
-        const treeOffset = this.lastTrackTreesComponentOffset = this.trackTreesComponent.innerTree.domEl.children[0].offsetTop
-            - this.canvas.offsetTop - 2;
+        const treeOffset = this.lastTrackTreesComponentOffset = this.trackTreesComponent.innerTree.domEl.children[0].getBoundingClientRect().y
+            - this.canvas.getBoundingClientRect().y - 2;
         // zoom
         let startTime = this.visualOriginTime; // seconds
         startTime = Math.min(this.duration, Math.max(0, startTime));
